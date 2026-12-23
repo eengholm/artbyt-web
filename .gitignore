@@ -400,3 +400,10 @@ FodyWeavers.xsd
 # Yarn files
 .yarnrc
 .yarnrc.yml
+
+# Track the vendored Yarn 4 config and release binary under artbyt-web/.
+# Negations must come after the ignoring patterns above (last match wins),
+# and the releases/ directory itself is re-included before its contents.
+!artbyt-web/.yarnrc.yml
+!artbyt-web/.yarn/releases/
+!artbyt-web/.yarn/releases/**

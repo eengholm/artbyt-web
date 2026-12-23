@@ -3,10 +3,9 @@
 import {
   createContext,
   useContext,
-  useEffect,
-  useState,
-  ReactNode,
   useCallback,
+  useSyncExternalStore,
+  ReactNode,
 } from "react";
 
 export type CartItem = { slug: string; size: string; quantity: number };
@@ -24,51 +23,76 @@ const CartContext = createContext<CartContextType | null>(null);
 
 const STORAGE_KEY = "artbyt_cart";
 const CART_VERSION = "3";
+const EMPTY_CART: CartItem[] = [];
 
-function key(slug: string, size: string) {
-  return slug + "|" + size;
+// Module-level external store backed by localStorage.
+// cachedItems keeps getSnapshot() returning a stable reference between renders.
+let cachedItems: CartItem[] | null = null;
+const listeners = new Set<() => void>();
+
+function loadCart(): CartItem[] {
+  if (cachedItems !== null) return cachedItems;
+  try {
+    const version = localStorage.getItem(STORAGE_KEY + "_v");
+    if (version !== CART_VERSION) {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(STORAGE_KEY + "_v", CART_VERSION);
+      return (cachedItems = EMPTY_CART);
+    }
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return (cachedItems = stored ? JSON.parse(stored) : EMPTY_CART);
+  } catch {
+    // Ignore malformed data
+    return (cachedItems = EMPTY_CART);
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot(): CartItem[] {
+  return loadCart();
+}
+
+function getServerSnapshot(): CartItem[] {
+  return EMPTY_CART;
+}
+
+function writeCart(next: CartItem[]) {
+  cachedItems = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore write failures
+  }
+  listeners.forEach((listener) => listener());
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-
-  useEffect(() => {
-    try {
-      const version = localStorage.getItem(STORAGE_KEY + "_v");
-      if (version !== CART_VERSION) {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.setItem(STORAGE_KEY + "_v", CART_VERSION);
-        return;
-      }
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) setItems(JSON.parse(stored));
-    } catch {
-      // Ignore malformed data
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+  const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const addItem = useCallback((slug: string, size: string) => {
-    setItems((prev) => {
-      const existing = prev.find((i) => i.slug === slug && i.size === size);
-      if (existing) {
-        return prev.map((i) =>
+    const prev = loadCart();
+    const existing = prev.find((i) => i.slug === slug && i.size === size);
+    if (existing) {
+      writeCart(
+        prev.map((i) =>
           i.slug === slug && i.size === size
             ? { ...i, quantity: i.quantity + 1 }
             : i,
-        );
-      }
-      return [...prev, { slug, size, quantity: 1 }];
-    });
+        ),
+      );
+    } else {
+      writeCart([...prev, { slug, size, quantity: 1 }]);
+    }
   }, []);
 
   const removeItem = useCallback((slug: string, size: string) => {
-    setItems((prev) =>
-      prev.filter((i) => !(i.slug === slug && i.size === size)),
-    );
+    writeCart(loadCart().filter((i) => !(i.slug === slug && i.size === size)));
   }, []);
 
   const updateQuantity = useCallback(
@@ -77,8 +101,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         removeItem(slug, size);
         return;
       }
-      setItems((prev) =>
-        prev.map((i) =>
+      writeCart(
+        loadCart().map((i) =>
           i.slug === slug && i.size === size ? { ...i, quantity } : i,
         ),
       );
@@ -87,7 +111,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const clearCart = useCallback(() => {
-    setItems([]);
+    writeCart(EMPTY_CART);
   }, []);
 
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);

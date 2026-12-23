@@ -12,9 +12,10 @@ type Slide = {
 type HomeSlideshowProps = {
   slides: Slide[];
   siteName: string;
+  shopEnabled?: boolean;
 };
 
-export function HomeSlideshow({ slides, siteName }: HomeSlideshowProps) {
+export function HomeSlideshow({ slides, siteName, shopEnabled = true }: HomeSlideshowProps) {
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
 
@@ -76,7 +77,7 @@ export function HomeSlideshow({ slides, siteName }: HomeSlideshowProps) {
   return (
     <div className="h-screen w-screen flex flex-col bg-white overflow-hidden pt-6">
       <SiteTitle />
-      <SiteNav />
+      <SiteNav shopEnabled={shopEnabled} />
 
       {/* Image band — full width, fixed height, clipped */}
       <div

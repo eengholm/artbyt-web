@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getProductBySlug } from "@/lib/api";
+import { isShopEnabled } from "@/lib/feature-flags";
 import { getStripe } from "@/lib/stripe";
 import { SHIPPING_COST_ORE, SHIPPING_ESTIMATE_DAYS, SHIPPING_LABEL } from "@/lib/shipping";
 
@@ -7,6 +8,10 @@ const SAFE_SLUG = /^[a-zA-Z0-9_-]+$/;
 const SAFE_SIZE = /^[a-zA-Z0-9 _-]+$/;
 
 export async function POST(req: NextRequest) {
+  if (!isShopEnabled()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   let body: unknown;
   try {
     body = await req.json();

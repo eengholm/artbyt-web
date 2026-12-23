@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 const navItems = [
   { href: "/projects", label: "Projekt" },
   { href: "/portfolio", label: "Portfolio" },
-  { href: "/shop", label: "Shop" },
+  { href: "/shop", label: "Shop", shopOnly: true },
   { href: "/about", label: "Om Mig" },
 ];
 
@@ -23,7 +23,7 @@ export function SiteTitle() {
   );
 }
 
-export function SiteNav() {
+export function SiteNav({ shopEnabled = true }: { shopEnabled?: boolean }) {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(false);
 
@@ -57,7 +57,8 @@ export function SiteNav() {
       }}
       aria-label="Site navigation"
     >
-      {navItems.map(({ href, label }) => {
+      {navItems.map(({ href, label, shopOnly }) => {
+        if (shopOnly && !shopEnabled) return null;
         const isActive =
           href === "/"
             ? pathname === href

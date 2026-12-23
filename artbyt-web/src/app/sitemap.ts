@@ -1,10 +1,12 @@
 import { MetadataRoute } from "next";
 import { getAllProjects, getAllProducts } from "@/lib/api";
+import { isShopEnabled } from "@/lib/feature-flags";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://artbyt.se";
   const projects = getAllProjects();
-  const products = await getAllProducts();
+  const shopEnabled = isShopEnabled();
+  const products = shopEnabled ? await getAllProducts() : [];
 
   const projectUrls = projects.map((project) => ({
     url: `${baseUrl}/projects/${project.slug}`,
@@ -45,12 +47,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.9,
     },
-    {
-      url: `${baseUrl}/shop`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
+    ...(shopEnabled
+      ? [
+          {
+            url: `${baseUrl}/shop`,
+            lastModified: new Date(),
+            changeFrequency: "weekly" as const,
+            priority: 0.8,
+          },
+        ]
+      : []),
     ...projectUrls,
     ...productUrls,
   ];

@@ -1,4 +1,5 @@
 import { HomeSlideshow } from "@/app/_components/projects/home-slideshow";
+import { isShopEnabled } from "@/lib/feature-flags";
 import {
   getGeneralSettings,
   getHomepageSettings,
@@ -28,6 +29,7 @@ export default function Index() {
     <HomeSlideshow
       slides={slides}
       siteName={settings.siteName || "Tim Bylander Design"}
+      shopEnabled={isShopEnabled()}
     />
   );
 }

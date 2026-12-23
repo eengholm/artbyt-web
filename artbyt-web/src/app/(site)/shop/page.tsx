@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { getAllProducts } from "@/lib/api";
+import { isShopEnabled } from "@/lib/feature-flags";
 import { Metadata } from "next";
 import CartLink from "@/app/_components/shop/cart-link";
 import { PageShell } from "@/app/_components/layout/page-shell";
@@ -14,6 +16,10 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function ShopPage() {
+  if (!isShopEnabled()) {
+    notFound();
+  }
+
   const products = await getAllProducts();
 
   return (

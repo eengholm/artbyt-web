@@ -1,5 +1,7 @@
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getAllProducts } from "@/lib/api";
+import { isShopEnabled } from "@/lib/feature-flags";
 import { PageShell } from "@/app/_components/layout/page-shell";
 import CartView from "./cart-view";
 
@@ -8,6 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CartPage() {
+  if (!isShopEnabled()) {
+    notFound();
+  }
+
   // Pass a lean product summary to the client component so it can
   // display titles and compute totals without a client-side API call.
   const products = (await getAllProducts()).map(

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Metadata } from "next";
 import { getProductBySlug, getAllProducts } from "@/lib/api";
+import { isShopEnabled } from "@/lib/feature-flags";
 import markdownToHtml from "@/lib/markdownToHtml";
 import AddToCartButton from "./add-to-cart";
 import CartLink from "@/app/_components/shop/cart-link";
@@ -12,6 +13,9 @@ import { PRICE_VAT_NOTE, SHIPPING_SHORT_NOTE } from "@/lib/shipping";
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
+  if (!isShopEnabled()) {
+    return [];
+  }
   const products = await getAllProducts();
   return products.map((p) => ({ slug: p.slug }));
 }
@@ -32,6 +36,10 @@ export default async function ProductPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  if (!isShopEnabled()) {
+    notFound();
+  }
+
   const { slug } = await params;
   const product = await getProductBySlug(slug);
 

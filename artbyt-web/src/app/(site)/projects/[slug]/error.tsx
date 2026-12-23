@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { ErrorMessage } from "@/app/_components/ui/error-message";
 
 export default function Error({
@@ -27,12 +28,12 @@ export default function Error({
         >
           F├╢rs├╢k igen
         </button>
-        <a
+        <Link
           href="/projects"
           className="rounded-md bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm hover:bg-gray-200"
         >
           Alla projekt
-        </a>
+        </Link>
       </div>
     </div>
   );
